@@ -1,0 +1,124 @@
+name: Scheduled - Dependency Audit
+
+on:
+  schedule:
+    # Run every 2 weeks (1st and 15th of each month) at 10 AM UTC
+    - cron: '0 10 1,15 * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for Gradle build files
+        id: check-build-files
+        run: |
+          if [ -f build.gradle.kts ] || [ -f settings.gradle.kts ]; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+            echo "No Gradle build files found. Skipping dependency audit."
+          fi
+
+      - name: Setup Java
+        if: steps.check-build-files.outputs.exists == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        if: steps.check-build-files.outputs.exists == 'true'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Check for outdated dependencies
+        if: steps.check-build-files.outputs.exists == 'true'
+        id: check-outdated
+        run: |
+          echo "Checking for outdated dependencies..."
+          # Use Gradle dependency updates plugin or just check if versions catalog exists
+          if [ -f gradle/libs.versions.toml ]; then
+            echo "has_version_catalog=true" >> $GITHUB_OUTPUT
+            echo "Found version catalog"
+          else
+            echo "has_version_catalog=false" >> $GITHUB_OUTPUT
+          fi
+          # Always trigger audit when build files exist
+          echo "has_outdated=true" >> $GITHUB_OUTPUT
+
+      - name: Gemini Dependency Analysis & Update
+        if: steps.check-build-files.outputs.exists == 'true'
+        uses: google-github-actions/run-gemini-cli@v0
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          settings: |-
+            {
+              "model": {
+                "maxSessionTurns": 40
+              },
+              "tools": {
+                "core": [
+                  "run_shell_command"
+                ]
+              }
+            }
+          prompt: |
+            # Dependency Audit
+
+            You are running a scheduled dependency audit for a Kotlin Compose Multiplatform project.
+
+            ## Your Tasks
+
+            1. **Analyze dependencies**: Read `gradle/libs.versions.toml` (if exists) or `build.gradle.kts` files to list current dependencies and their versions.
+
+            2. **Check for updates**: For key dependencies, search for the latest stable versions:
+               - Kotlin
+               - Compose Multiplatform
+               - Ktor
+               - Koin
+               - kotlinx.serialization
+               - kotlinx.coroutines
+               - Other project dependencies
+
+            3. **Update dependencies safely**:
+               - Update version numbers in `libs.versions.toml` or `build.gradle.kts`
+               - Prefer minor/patch updates over major version bumps
+               - For major versions, only update if clearly beneficial and safe
+
+            4. **Verify updates**:
+               - Run `./gradlew build` to check for compilation errors
+               - Run `./gradlew test` to verify tests pass
+               - If anything fails, revert that specific update
+
+            5. **Create PR** if any updates were made:
+               - Create branch from main
+               - Commit build file changes
+               - PR title: "chore(deps): update dependencies"
+               - PR body should list:
+                 - Each dependency updated with old -> new version
+                 - Any breaking changes noted
+
+            ## Guidelines
+            - Be CONSERVATIVE - when in doubt, don't update
+            - If tests fail after an update, revert that update
+            - Group related updates together
+            - If NO updates are possible, report that and don't create a PR
+
+      - name: Report no updates needed
+        if: steps.check-build-files.outputs.exists == 'false'
+        run: |
+          echo "No Gradle build files found."
+          echo "No action needed."

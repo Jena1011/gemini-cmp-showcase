@@ -1,0 +1,75 @@
+{
+  "includeCoAuthoredBy": true,
+  "env": {
+    "INSIDE_CLAUDE_CODE": "1",
+    "BASH_DEFAULT_TIMEOUT_MS": "420000",
+    "BASH_MAX_TIMEOUT_MS": "420000"
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.gemini/hooks/skill-eval.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "# Prevent editing on main branch\n[ \"$(git branch --show-current)\" != \"main\" ] || { echo '{\"block\": true, \"message\": \"Cannot edit files on main branch. Create a feature branch first.\"}' >&2; exit 2; }",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "# Auto-format Kotlin files with Spotless\nif [[ \"$CLAUDE_TOOL_INPUT_FILE_PATH\" =~ \\.(kt|kts)$ ]]; then\n  echo '{\"feedback\": \"Formatting with Spotless...\"}' >&2\n  ./gradlew spotlessApply -q 2>&1\n  exit_code=$?\n  if [ $exit_code -ne 0 ]; then\n    echo '{\"feedback\": \"Formatting failed. Check file for syntax errors.\"}' >&2\n    exit 1\n  else\n    echo '{\"feedback\": \"Formatting applied.\", \"suppressOutput\": true}'\n  fi\nfi",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "# Auto-sync dependencies when build.gradle.kts changes\nif [[ \"$CLAUDE_TOOL_INPUT_FILE_PATH\" =~ (build\\.gradle\\.kts|libs\\.versions\\.toml)$ ]]; then\n  echo '{\"feedback\": \"Syncing Gradle dependencies...\"}' >&2\n  ./gradlew --refresh-dependencies -q >/dev/null 2>&1 && echo '{\"feedback\": \"Dependencies synced.\", \"suppressOutput\": true}' || {\n    echo '{\"feedback\": \"Failed to sync dependencies.\"}' >&2\n    exit 1\n  }\nfi",
+            "timeout": 120
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "# Auto-run tests when test files change\nif [[ \"$CLAUDE_TOOL_INPUT_FILE_PATH\" =~ Test\\.kt$ ]]; then\n  echo '{\"feedback\": \"Running tests...\"}' >&2\n  ./gradlew test --quiet 2>&1 | tail -30\n  exit_code=${PIPESTATUS[0]}\n  if [ $exit_code -eq 0 ]; then\n    echo '{\"feedback\": \"Tests passed.\"}'\n  else\n    echo '{\"feedback\": \"Tests failed. See output above.\"}' >&2\n  fi\nfi",
+            "timeout": 120
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "# Compile-check Kotlin files\nif [[ \"$CLAUDE_TOOL_INPUT_FILE_PATH\" =~ \\.(kt|kts)$ ]]; then\n  echo '{\"feedback\": \"Checking Kotlin compilation...\"}' >&2\n  output=$(./gradlew compileKotlin --quiet 2>&1)\n  exit_code=$?\n  if [ $exit_code -eq 0 ]; then\n    echo '{\"feedback\": \"No compilation errors.\", \"suppressOutput\": true}'\n  else\n    errors=$(echo \"$output\" | grep -E \"^e:\" | head -30)\n    if [ -n \"$errors\" ]; then\n      echo '{\"feedback\": \"Kotlin compilation errors found:\"}' >&2\n      echo \"$errors\" >&2\n    fi\n  fi\n  # Non-blocking\n  exit 0\nfi",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

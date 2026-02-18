@@ -1,0 +1,276 @@
+{
+  "$schema": "./skill-rules.schema.json",
+  "version": "2.0",
+  "config": {
+    "minConfidenceScore": 3,
+    "showMatchReasons": true,
+    "maxSkillsToShow": 5
+  },
+  "scoring": {
+    "keyword": 2,
+    "keywordPattern": 3,
+    "pathPattern": 4,
+    "directoryMatch": 5,
+    "intentPattern": 4,
+    "contentPattern": 3,
+    "contextPattern": 2
+  },
+  "directoryMappings": {
+    "composeApp/src/commonMain/kotlin/ui/components": "compose-design-system",
+    "composeApp/src/commonMain/kotlin/ui": "compose-design-system",
+    "composeApp/src/commonMain/kotlin/ui/screens": "compose-ui-patterns",
+    "composeApp/src/commonMain/kotlin/navigation": "compose-ui-patterns",
+    "composeApp/src/commonMain/kotlin/data/remote": "ktor-networking",
+    "composeApp/src/commonMain/kotlin/data/repository": "ktor-networking",
+    "composeApp/src/commonMain/kotlin/di": "ktor-networking",
+    "shared/src/commonMain": "ktor-networking",
+    "composeApp/src/commonTest": "kotlin-testing",
+    "shared/src/commonTest": "kotlin-testing",
+    ".github/workflows": "github-actions"
+  },
+  "skills": {
+    "kotlin-testing": {
+      "description": "Kotlin testing patterns with kotlin.test, MockK, and TDD workflow",
+      "priority": 9,
+      "triggers": {
+        "keywords": ["test", "testing", "mockk", "tdd", "mock", "factory", "runtest"],
+        "keywordPatterns": ["\\btest(?:s|ing)?\\b", "\\bspec\\b", "unit test"],
+        "pathPatterns": ["**/*Test.kt", "**/*Tests.kt", "**/commonTest/**", "**/androidTest/**", "**/test/**"],
+        "intentPatterns": [
+          "(?:write|add|create|fix).*(?:test|spec)",
+          "(?:test|spec).*(?:for|of|the)",
+          "(?:red.green.refactor|tdd)"
+        ],
+        "contentPatterns": ["@Test", "assertEquals", "assertTrue", "assertNotNull", "mockk", "coEvery", "runTest"]
+      },
+      "excludePatterns": ["e2e", "end-to-end"]
+    },
+    "compose-form-patterns": {
+      "description": "Compose form handling with validation and coroutines",
+      "priority": 7,
+      "triggers": {
+        "keywords": ["form", "validation", "textfield", "input field", "outlined text field"],
+        "keywordPatterns": ["\\bform(?:s)?\\b", "Form\\b", "\\bvalidat(?:e|ion)\\b"],
+        "pathPatterns": ["**/*Form.kt", "**/*Form/**", "**/forms/**"],
+        "intentPatterns": [
+          "(?:create|build|add).*(?:form)",
+          "(?:form).*(?:validation|submit|field)",
+          "(?:validat(?:e|ion)).*(?:schema|rule)"
+        ],
+        "contentPatterns": ["OutlinedTextField", "TextField", "FormState", "validateEmail"]
+      },
+      "excludePatterns": ["format", "transform", "platform"]
+    },
+    "ktor-networking": {
+      "description": "Ktor HttpClient networking, repository pattern, and API calls",
+      "priority": 8,
+      "triggers": {
+        "keywords": ["ktor", "http", "api", "network", "repository", "endpoint", "rest"],
+        "keywordPatterns": ["\\bktor\\b", "\\bapi\\b", "\\bendpoint\\b", "\\bhttp\\b"],
+        "pathPatterns": ["**/remote/**", "**/api/**", "**/repository/**", "**/network/**"],
+        "intentPatterns": [
+          "(?:create|add|write).*(?:api|endpoint|request)",
+          "(?:fetch|get|load|post).*(?:data|from api)",
+          "(?:http).*(?:client|request)"
+        ],
+        "contentPatterns": ["HttpClient", "httpClient", "ContentNegotiation", "ktor\\.client"]
+      },
+      "relatedSkills": ["compose-ui-patterns"]
+    },
+    "compose-ui-patterns": {
+      "description": "Compose Multiplatform UI patterns, sealed class UiState, loading/error states",
+      "priority": 6,
+      "triggers": {
+        "keywords": ["compose", "composable", "uistate", "loading state", "launchedeffect", "viewmodel"],
+        "keywordPatterns": ["\\b[Cc]ompos(?:e|able)\\b", "\\bUiState\\b", "\\bViewModel\\b"],
+        "pathPatterns": ["**/ui/**", "**/*Screen.kt", "**/*ViewModel.kt"],
+        "intentPatterns": [
+          "(?:create|write).*(?:screen|composable)",
+          "(?:handle).*(?:loading|error|async)",
+          "(?:sealed).*(?:class|interface).*(?:state|ui)"
+        ],
+        "contentPatterns": ["@Composable", "LaunchedEffect", "collectAsState", "mutableStateOf"]
+      },
+      "excludePatterns": ["test", "mockk"]
+    },
+    "compose-design-system": {
+      "description": "Material3 design system, theme tokens, and layout patterns",
+      "priority": 7,
+      "triggers": {
+        "keywords": ["component", "material", "theme", "button", "surface", "card", "scaffold", "modifier"],
+        "keywordPatterns": ["\\bcomponent\\b", "\\bMaterial(?:Theme)?\\b", "\\bModifier\\b"],
+        "pathPatterns": ["**/components/**", "**/ui/theme/**", "**/designsystem/**"],
+        "intentPatterns": [
+          "(?:create|build|add).*(?:component)",
+          "(?:style|design|theme).*(?:component|ui)"
+        ],
+        "contentPatterns": ["MaterialTheme", "Surface", "Scaffold", "TopAppBar"]
+      },
+      "excludePatterns": ["test"]
+    },
+    "systematic-debugging": {
+      "description": "Four-phase debugging with root cause analysis",
+      "priority": 9,
+      "triggers": {
+        "keywords": ["bug", "debug", "fix", "error", "issue", "broken", "crash", "failing"],
+        "keywordPatterns": ["\\bbug\\b", "\\bfix\\b", "\\berror\\b", "\\bissue\\b", "doesn't work", "not working"],
+        "intentPatterns": [
+          "(?:fix|debug|resolve|investigate).*(?:bug|error|issue|problem)",
+          "(?:why).*(?:not working|broken|failing|crash)",
+          "(?:something).*(?:wrong|broken)"
+        ]
+      },
+      "excludePatterns": ["fix typo", "fix formatting", "fix lint"]
+    },
+    "github-actions": {
+      "description": "GitHub Actions CI/CD workflow patterns",
+      "priority": 6,
+      "triggers": {
+        "keywords": ["github action", "github workflow", "workflow", "ci/cd", "cicd", "pipeline", "ci", "cd"],
+        "keywordPatterns": ["github.action", "ci/?cd", "\\bworkflow\\b"],
+        "pathPatterns": [".github/workflows/**", ".github/**/*.yml", ".github/**/*.yaml"],
+        "intentPatterns": [
+          "(?:create|add|update).*(?:workflow|action|pipeline)",
+          "(?:ci|cd).*(?:pipeline|workflow)"
+        ],
+        "contentPatterns": ["runs-on:", "uses:", "steps:"]
+      }
+    },
+    "kotlin-conventions": {
+      "description": "Kotlin coding conventions, null safety, and sealed classes",
+      "priority": 5,
+      "triggers": {
+        "keywords": ["kotlin", "sealed class", "data class", "coroutine", "flow", "null safety"],
+        "keywordPatterns": ["\\bsealed\\b", "\\bdata class\\b", "\\bcoroutine\\b", "\\bflow\\b"],
+        "pathPatterns": ["**/*.kt", "**/types/**"],
+        "intentPatterns": [
+          "(?:define|create).*(?:sealed|data class)",
+          "(?:type|null).*(?:error|issue|safety)"
+        ],
+        "contentPatterns": ["sealed class", "sealed interface", "data class", "suspend fun"]
+      },
+      "excludePatterns": ["issue type", "type of bug"]
+    },
+    "receiving-code-review": {
+      "description": "Handle code review feedback with rigor",
+      "priority": 4,
+      "triggers": {
+        "keywords": ["code review", "pr feedback", "review comment", "pr comment", "reviewer"],
+        "keywordPatterns": ["code.review", "pr.feedback", "review.comment"],
+        "intentPatterns": [
+          "(?:respond|address|handle).*(?:review|feedback|comment)",
+          "(?:reviewer).*(?:said|suggested|asked)"
+        ],
+        "contextPatterns": ["from the reviewer", "in the pr", "review feedback"]
+      }
+    },
+    "documentation": {
+      "description": "Documentation standards and KDoc",
+      "priority": 3,
+      "triggers": {
+        "keywords": ["documentation", "kdoc", "readme", "docs"],
+        "keywordPatterns": ["\\bdoc(?:s|umentation)?\\b", "\\breadme\\b", "\\bkdoc\\b"],
+        "pathPatterns": ["**/docs/**", "**/*.md", "**/README*"],
+        "intentPatterns": [
+          "(?:write|add|update).*(?:doc|documentation)",
+          "(?:document).*(?:function|component|api)"
+        ]
+      }
+    },
+    "verification-before-completion": {
+      "description": "Evidence-based completion claims protocol",
+      "priority": 8,
+      "triggers": {
+        "keywords": ["verify", "check", "confirm", "done", "complete", "finished"],
+        "intentPatterns": [
+          "(?:is it|are we).*(?:done|complete|finished)",
+          "(?:verify|check|confirm).*(?:works|passes)"
+        ],
+        "contextPatterns": ["before claiming", "make sure", "double check"]
+      }
+    },
+    "defense-in-depth": {
+      "description": "Multi-layer validation for bug prevention",
+      "priority": 6,
+      "triggers": {
+        "keywords": ["validation", "guard", "defense", "layer", "prevent"],
+        "intentPatterns": [
+          "(?:prevent|avoid).*(?:bug|error|issue)",
+          "(?:add).*(?:validation|guard|check)"
+        ]
+      },
+      "relatedSkills": ["systematic-debugging"]
+    },
+    "gradle-build": {
+      "description": "Gradle build configuration and version catalogs",
+      "priority": 6,
+      "triggers": {
+        "keywords": ["gradle", "build", "dependency", "version catalog", "toml", "plugin"],
+        "keywordPatterns": ["\\bgradle\\b", "\\bbuild\\b.*\\bconfig", "version.catalog"],
+        "pathPatterns": ["**/build.gradle.kts", "**/settings.gradle.kts", "**/libs.versions.toml", "**/gradle/**"],
+        "intentPatterns": [
+          "(?:add|update|configure).*(?:dependency|plugin|gradle)",
+          "(?:build).*(?:config|setup|error)"
+        ],
+        "contentPatterns": ["implementation\\(", "plugins \\{", "libs\\.", "catalog"]
+      }
+    },
+    "koin-di": {
+      "description": "Koin dependency injection for Compose Multiplatform",
+      "priority": 5,
+      "triggers": {
+        "keywords": ["koin", "dependency injection", "di", "module", "inject"],
+        "keywordPatterns": ["\\bkoin\\b", "\\binject\\b", "\\bdi\\b"],
+        "pathPatterns": ["**/di/**", "**/module/**", "**/*Module.kt"],
+        "intentPatterns": [
+          "(?:add|create|configure).*(?:module|injection|di)",
+          "(?:inject).*(?:dependency|viewmodel|repository)"
+        ],
+        "contentPatterns": ["koinModule", "viewModel\\(\\)", "single \\{", "factory \\{"]
+      }
+    },
+    "multiplatform": {
+      "description": "Kotlin Multiplatform expect/actual and platform-specific code",
+      "priority": 5,
+      "triggers": {
+        "keywords": ["multiplatform", "expect", "actual", "platform", "android", "ios", "desktop"],
+        "keywordPatterns": ["\\bexpect\\b", "\\bactual\\b", "\\bplatform\\b"],
+        "pathPatterns": ["**/androidMain/**", "**/iosMain/**", "**/desktopMain/**", "**/commonMain/**"],
+        "intentPatterns": [
+          "(?:add|create).*(?:platform|expect|actual)",
+          "(?:android|ios|desktop).*(?:specific|implementation)"
+        ],
+        "contentPatterns": ["expect fun", "actual fun", "expect class", "actual class"]
+      }
+    },
+    "lazy-list-patterns": {
+      "description": "LazyColumn/LazyRow pagination and list patterns",
+      "priority": 5,
+      "triggers": {
+        "keywords": ["lazycolumn", "lazyrow", "pagination", "infinite", "scroll", "list", "pull to refresh"],
+        "keywordPatterns": ["\\blist\\b", "paginate", "infinite.scroll", "lazy.column"],
+        "pathPatterns": ["**/*List.kt", "**/*List/**"],
+        "intentPatterns": [
+          "(?:add|implement).*(?:pagination|infinite)",
+          "(?:paginate).*(?:data|list)"
+        ],
+        "contentPatterns": ["LazyColumn", "LazyRow", "LazyVerticalGrid", "items\\("]
+      },
+      "excludePatterns": ["todo list", "checklist", "list of"]
+    },
+    "dialog-bottomsheet": {
+      "description": "Dialog and BottomSheet overlay patterns in Compose",
+      "priority": 5,
+      "triggers": {
+        "keywords": ["dialog", "bottom sheet", "modal", "alert", "popup"],
+        "keywordPatterns": ["\\bdialog\\b", "\\bsheet\\b", "\\bmodal\\b", "\\balert\\b"],
+        "pathPatterns": ["**/*Dialog.kt", "**/*Sheet.kt", "**/*Modal.kt"],
+        "intentPatterns": [
+          "(?:show|open|display).*(?:dialog|sheet|modal)",
+          "(?:create|add).*(?:dialog|sheet|modal)"
+        ],
+        "contentPatterns": ["AlertDialog", "ModalBottomSheet", "Dialog\\("]
+      }
+    }
+  }
+}
